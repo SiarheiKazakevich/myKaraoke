@@ -5,8 +5,10 @@ import {
   Settings2, Music2, BookOpen, Mic2, ListMusic, ChevronDown
 } from "lucide-react";
 import "./styles.css";
+import AddSongForm from "./AddSongForm";
+import { getAllSongs, saveSong } from "./songStorage";
 
-const songs = [
+const demoSongs = [
   {
     id: "demo",
     title: "Demo Song",
@@ -38,7 +40,9 @@ const songs = [
 ];
 
 function App() {
-  const [selectedId, setSelectedId] = useState(songs[0].id);
+  const [songs, setSongs] = useState(demoSongs);
+  const [selectedId, setSelectedId] = useState(demoSongs[0].id);
+  const [showAddForm, setShowAddForm] = useState(false);
   const [query, setQuery] = useState("");
   const [mode, setMode] = useState("karaoke");
   const [isPlaying, setIsPlaying] = useState(false);
@@ -55,7 +59,7 @@ function App() {
     return songs.filter(
       (s) => s.title.toLowerCase().includes(q) || s.artist.toLowerCase().includes(q)
     );
-  }, [query]);
+  }, [query, songs]);
 
   const activeIndex = song.lyrics.findIndex(
     (line) => currentTime >= line.start && currentTime < line.end
@@ -106,6 +110,28 @@ function App() {
 
   const chooseSong = (id) => setSelectedId(id);
 
+  const handleSaveSong = async (newSong) => {
+    try {
+      await saveSong(newSong);
+
+      const songForLibrary = {
+        ...newSong,
+        audio: URL.createObjectURL(newSong.audio),
+      };
+
+      setSongs((currentSongs) => [
+        ...currentSongs,
+        songForLibrary,
+      ]);
+
+      setSelectedId(newSong.id);
+      setShowAddForm(false);
+    } catch (error) {
+      console.error("Ошибка сохранения песни:", error);
+      alert("Не удалось сохранить песню");
+    }
+  };
+
   const nextSong = () => {
     const i = songs.findIndex((s) => s.id === selectedId);
     setSelectedId(songs[(i + 1) % songs.length].id);
@@ -122,6 +148,34 @@ function App() {
     const s = Math.floor(value % 60).toString().padStart(2, "0");
     return `${m}:${s}`;
   };
+
+
+
+  //научим приложение загружать сохранённые песни
+  useEffect(() => {
+    async function loadSavedSongs() {
+      try {
+        const savedSongs = await getAllSongs();
+
+        const songsWithAudioUrls = savedSongs.map((item) => ({
+          ...item,
+          audio: URL.createObjectURL(item.audio),
+        }));
+
+        setSongs((currentSongs) => [
+          ...currentSongs,
+          ...songsWithAudioUrls,
+        ]);
+      } catch (error) {
+        console.error("Ошибка загрузки песен:", error);
+      }
+    }
+
+    loadSavedSongs();
+  }, []);
+
+
+
 
   return (
     <div className="app-shell">
@@ -162,6 +216,21 @@ function App() {
               placeholder="Найти песню..."
             />
           </label>
+
+
+          <button
+            className="add-song-button"
+            onClick={() => setShowAddForm(true)}
+          >
+            + Добавить песню
+          </button>
+
+          {showAddForm && (
+            <AddSongForm
+              onSave={handleSaveSong}
+              onCancel={() => setShowAddForm(false)}
+            />
+          )}
 
           <div className="song-list">
             {filteredSongs.map((item) => (
@@ -268,7 +337,7 @@ function App() {
     </div>
   );
 }
-
+// запускаем React
 createRoot(document.getElementById("root")).render(
   <React.StrictMode><App /></React.StrictMode>
 );
