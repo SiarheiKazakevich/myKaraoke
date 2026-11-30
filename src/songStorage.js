@@ -29,9 +29,9 @@ export async function getAllSongs() {
   return new Promise((resolve, reject) => {
     const transaction = db.transaction(STORE_NAME, "readonly");
     const store = transaction.objectStore(STORE_NAME);
-    const request = store.getALL();
+    const request = store.getAll();
 
-    reject.onsuccess = () => {
+    request.onsuccess = () => {
       resolve(request.result);
       db.close();
     };
@@ -55,7 +55,7 @@ export async function saveSong(song) {
       db.close();
     };
     transaction.onerror = () => {
-      reject(transaction, error);
+      reject(transaction.error);
       db.close();
     };
   });
