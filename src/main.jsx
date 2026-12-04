@@ -40,6 +40,8 @@ const demoSongs = [
 ];
 
 function App() {
+  const [showSyncEditor, setShowSyncEditor] = useState(false);
+  const [syncLineIndex, setSyncLineIndex] = useState(0);
   const [songs, setSongs] = useState(demoSongs);
   const [selectedId, setSelectedId] = useState(demoSongs[0].id);
   const [showAddForm, setShowAddForm] = useState(false);
@@ -148,6 +150,42 @@ function App() {
     const m = Math.floor(value / 60).toString().padStart(2, "0");
     const s = Math.floor(value % 60).toString().padStart(2, "0");
     return `${m}:${s}`;
+  };
+
+
+  const markLyricLine = async () => {
+
+    if (!audioRef.current) return;
+
+    const time = audioRef.current.currentTime;
+
+    const updatedLyrics = song.lyrics.map((line, index) => {
+      if (index === syncLineIndex) {
+        return {
+          ...line,
+          start: time,
+        };
+      }
+      return line;
+    });
+
+    const updatedSong = {
+      ...song,
+      lyrics: updatedLyrics,
+    };
+
+    setSongs((currentSongs) => currentSongs.map((item) =>
+      item.id === song.id ? updatedSong : item)
+    );
+    if (song.audioBlob) {
+      await saveSong({
+        ...updatedSong,
+        audio: song.audioBlob,
+      });
+    }
+    setSyncLineIndex((current) =>
+      Math.min(current + 1, song.lyrics.length - 1)
+    );
   };
 
 
@@ -263,6 +301,48 @@ function App() {
             <h1>{song.title}</h1>
             <p>{song.artist} <span>•</span> {song.genre}</p>
           </div>
+
+          <div className="sync-toolbar">
+            <button
+              className="sync-toggle-button"
+              onClick={() => {
+                setShowSyncEditor((current) => !current);
+                setSyncLineIndex(0);
+              }}
+            >
+              {showSyncEditor ? "Закрыть редактор" : "Редактировать синхронизацию"}
+            </button>
+          </div>
+
+          {
+            showSyncEditor && (
+              <div className="sync-editor">
+                <h3>Синхронизация текста</h3>
+                <p>
+                  Текущая позиция: <strong>{formatTime(currentTime)}</strong>
+                </p>
+                <p>
+                  Строка {syncLineIndex + 1} из {song.lyrics.length}
+                </p>
+                <div className="sync-current-line">
+                  {song.lyrics[syncLineIndex]?.text}
+                </div>
+                <button
+                  className="sync-mark-button"
+                  onClick={markLyricLine}
+                  disabled={!song.lyrics.length}
+                >
+                  Отметить строку на текущем времени
+                </button>
+                <button
+                  className="sync-reset-button"
+                  onClick={() => setSyncLineIndex(0)}
+                >
+                  Начать сначала
+                </button>
+              </div>
+            )
+          }
 
           <div className={`lyrics ${mode === "text" ? "text-only" : ""}`} ref={lyricsRef}>
             {song.lyrics.map((line, index) => (
