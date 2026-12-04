@@ -116,6 +116,7 @@ function App() {
 
       const songForLibrary = {
         ...newSong,
+        audioBlob: newSong.audio,
         audio: URL.createObjectURL(newSong.audio),
       };
 
@@ -159,6 +160,7 @@ function App() {
 
         const songsWithAudioUrls = savedSongs.map((item) => ({
           ...item,
+          audioBlob: item.audio,
           audio: URL.createObjectURL(item.audio),
         }));
 
