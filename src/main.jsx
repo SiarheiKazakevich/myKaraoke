@@ -202,10 +202,21 @@ function App() {
           audio: URL.createObjectURL(item.audio),
         }));
 
-        setSongs((currentSongs) => [
-          ...currentSongs,
-          ...songsWithAudioUrls,
-        ]);
+        setSongs((currentSongs) => {
+          const knownIds = new Set(
+            currentSongs.map((item) => item.id)
+          );
+          const uniqueSongs = songsWithAudioUrls.filter((item) => {
+            if (knownIds.has(item.id)) {
+              return false;
+            }
+            knownIds.add(item.id);
+            return true;
+          });
+          return [...currentSongs, ...uniqueSongs];
+        });
+
+
       } catch (error) {
         console.error("Ошибка загрузки песен:", error);
       }
